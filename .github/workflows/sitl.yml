@@ -14,8 +14,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Renode (pinned)
         run: |
+          sudo apt-get update
+          sudo apt-get install -y mono-runtime mono-devel libc6-dev
           wget -q https://github.com/renode/renode/releases/download/v1.15.3/renode_1.15.3_amd64.deb
-          sudo dpkg -i renode_1.15.3_amd64.deb
+          sudo dpkg -i renode_1.15.3_amd64.deb || sudo apt-get install -f -y
       - name: Run SITL integration tests
         run: |
           if compgen -G "test/integration/renode/*.robot" > /dev/null; then
