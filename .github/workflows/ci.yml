@@ -38,7 +38,7 @@ jobs:
       - name: Fetch Unity (pinned)
         run: |
           git clone --depth 1 --branch v2.7.0 https://github.com/ThrowTheSwitch/Unity.git /opt/unity
-      - run: cmake --preset host-test && ctest --preset host-test --output-junit results.xml
+      - run: cmake --preset host-test && cmake --build --preset host-test && ctest --preset host-test --output-junit results.xml
       - name: Coverage (≥80% on domain code)
         run: |
           cmake -S . -B build/coverage --preset host-test -DENABLE_COVERAGE=ON
@@ -56,7 +56,7 @@ jobs:
       - name: Fetch Unity (pinned)
         run: |
           git clone --depth 1 --branch v2.7.0 https://github.com/ThrowTheSwitch/Unity.git /opt/unity
-      - run: cmake --preset host-asan && ctest --preset host-asan
+      - run: cmake --preset host-asan && cmake --build --preset host-asan && ctest --preset host-asan
 
   static-analysis:
     runs-on: ubuntu-latest
