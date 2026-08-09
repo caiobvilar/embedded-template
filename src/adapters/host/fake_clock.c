@@ -3,6 +3,8 @@
  *
  * A simple monotonic counter the test advances explicitly.
  */
+#include <stdint.h>
+
 #include "i_clock.h"
 
 typedef struct {
