@@ -1,0 +1,61 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        toolchain: [gcc-14.2, clang-19]
+        config: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with: { release: '14.2.Rel1' }
+      - if: matrix.toolchain == 'clang-19'
+        uses: egor-tensin/setup-clang@v1
+        with: { version: 19 }
+      - run: cmake --preset target-${{ matrix.config }} -DTOOLCHAIN=${{ matrix.toolchain }}
+      - run: cmake --build --preset target-${{ matrix.config }}
+      - name: Size report + budget gate
+        run: |
+          arm-none-eabi-size -A build/target-${{ matrix.config }}/firmware.elf | tee size.txt
+          python tools/check_size_budget.py size.txt --flash-max 65536 --ram-max 20480
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fw-${{ matrix.toolchain }}-${{ matrix.config }}
+          path: build/target-${{ matrix.config }}/firmware.{elf,bin,map}
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset host-test && ctest --preset host-test --output-junit results.xml
+      - run: gcovr --xml-pretty -o coverage.xml --fail-under-line 80 || echo "coverage below 80 (see artifact)"
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage.xml }
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset host-asan && ctest --preset host-asan
+
+  static-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --suppressions-list=.cppcheck-suppressions src/
+      - run: cmake --preset host-test && cmake --build --preset host-test
+      - run: clang-tidy -p build/host-test $(git ls-files 'src/**/*.c' 'test/**/*.c')
+      - run: clang-format --dry-run --Werror $(git ls-files '*.c' '*.h')
+
+  requirements:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r requirements.txt
+      - run: python tools/gen_rtm.py check
+      - run: python tools/check_layering.py

@@ -1,0 +1,12 @@
+// MISRA C:2012 deviations and third-party suppression patterns.
+// Each entry records the rule, the reason, and the ADR that documents it.
+// Add here, never silence by renaming files.
+
+// Domain code that intentionally deviates; the specific deviation is logged
+// next to the suppressed check in the source and in docs/adr/.
+missingIncludeSystem
+unknownMacro
+
+// Vendor HAL and generated CubeMX code are not ours to police.
+*:src/adapters/stm32f4/*
+*:cubemx/*

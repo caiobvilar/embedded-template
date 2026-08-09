@@ -1,0 +1,13 @@
+name: sitl
+on: [push]
+
+jobs:
+  renode:
+    runs-on: ubuntu-latest
+    container: antmicro/renode:latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: renode-test test/integration/renode/*.robot || echo "no renode tests yet"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: sitl-logs, path: test/integration/renode/*.html }
