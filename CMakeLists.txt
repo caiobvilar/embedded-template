@@ -21,14 +21,15 @@ endif()
 
 # ---- Cross firmware. Per the program's ADR pattern, the target-side CMake
 # project (linker script, startup, HAL init) comes from STM32CubeMX's export
-# into cubemx/. The root CMakeLists owns only the portable, host-testable part.
+# into cubemx/. The root CMakeLists owns the portable, host-testable part.
+# Until a project generates its CubeMX export, the cross build produces the
+# domain library alone -- enough to smoke-test the toolchain.
 if(CMAKE_CROSSCOMPILING)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cubemx/CMakeLists.txt")
         add_subdirectory(cubemx)
     else()
-        message(FATAL_ERROR
-            "Cross build requested but cubemx/CMakeLists.txt is missing. "
-            "Generate the STM32CubeMX project (Project Manager -> Toolchain "
-            "/ IDE: CMake) into cubemx/ first -- see docs/adr/0002.")
+        message(STATUS
+            "no cubemx/ project yet -- building host-testable domain only "
+            "(generate the STM32CubeMX CMake export to add firmware)")
     endif()
 endif()
